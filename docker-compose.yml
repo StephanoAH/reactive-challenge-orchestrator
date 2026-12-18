@@ -8,6 +8,20 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret}
+      DBA_USER: ${DBA_USER:-dba_admin}
+      DBA_PASSWORD: ${DBA_PASSWORD:-dba_secret}
+      TECH_DB_NAME: ${TECH_DB_NAME:-db_technology}
+      TECH_DB_USER: ${TECH_DB_USER:-svc_technology}
+      TECH_DB_PASSWORD: ${TECH_DB_PASSWORD:-tech_secret}
+      CAP_DB_NAME: ${CAP_DB_NAME:-db_capability}
+      CAP_DB_USER: ${CAP_DB_USER:-svc_capability}
+      CAP_DB_PASSWORD: ${CAP_DB_PASSWORD:-cap_secret}
+      BOOT_DB_NAME: ${BOOT_DB_NAME:-db_bootcamp}
+      BOOT_DB_USER: ${BOOT_DB_USER:-svc_bootcamp}
+      BOOT_DB_PASSWORD: ${BOOT_DB_PASSWORD:-boot_secret}
+      PERSON_DB_NAME: ${PERSON_DB_NAME:-db_person}
+      PERSON_DB_USER: ${PERSON_DB_USER:-svc_person}
+      PERSON_DB_PASSWORD: ${PERSON_DB_PASSWORD:-person_secret}
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
