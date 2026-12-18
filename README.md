@@ -1,4 +1,4 @@
-# On-Class — Reactive Challenge Orchestrator
+# Reactive Challenge Orchestrator
 
 Repositorio orquestador del ecosistema de microservicios reactivos **On-Class** (Java 17, Gradle, Spring WebFlux, R2DBC MySQL, Reactive MongoDB, Arquitectura Hexagonal).
 

@@ -84,6 +84,7 @@ services:
       DB_PASSWORD: ${TECH_DB_PASSWORD:-tech_secret}
       FLYWAY_DB_USERNAME: ${DBA_USER:-dba_admin}
       FLYWAY_DB_PASSWORD: ${DBA_PASSWORD:-dba_secret}
+      PERSON_SERVICE_URL: http://ms-challenge-person:8084
     depends_on:
       mysql:
         condition: service_healthy
@@ -112,6 +113,7 @@ services:
       FLYWAY_DB_USERNAME: ${DBA_USER:-dba_admin}
       FLYWAY_DB_PASSWORD: ${DBA_PASSWORD:-dba_secret}
       TECHNOLOGY_SERVICE_URL: http://ms-challenge-technology:8081
+      PERSON_SERVICE_URL: http://ms-challenge-person:8084
     depends_on:
       mysql:
         condition: service_healthy
@@ -143,6 +145,7 @@ services:
       FLYWAY_DB_PASSWORD: ${DBA_PASSWORD:-dba_secret}
       CAPABILITY_SERVICE_URL: http://ms-challenge-capability:8082
       REPORT_SERVICE_URL: http://ms-challenge-report:8085
+      PERSON_SERVICE_URL: http://ms-challenge-person:8084
     depends_on:
       mysql:
         condition: service_healthy
@@ -202,6 +205,7 @@ services:
       MONGO_USERNAME: ${REPORT_DB_USER:-svc_report}
       MONGO_PASSWORD: ${REPORT_DB_PASSWORD:-report_secret}
       MONGO_AUTH_DB: ${REPORT_DB_NAME:-db_report}
+      PERSON_SERVICE_URL: http://ms-challenge-person:8084
     depends_on:
       mongodb:
         condition: service_healthy
