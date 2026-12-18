@@ -1,4 +1,4 @@
-# On-Class — Reto Reactivo (Orquestador)
+# On-Class — Reactive Challenge Orchestrator
 
 Repositorio orquestador del ecosistema de microservicios reactivos **On-Class** (Java 17, Gradle, Spring WebFlux, R2DBC MySQL, Reactive MongoDB, Arquitectura Hexagonal).
 
@@ -22,8 +22,8 @@ Cada microservicio vive en su propio repositorio independiente enlazado como **G
 
 ```bash
 # 1. Clonar el orquestador junto con los 5 microservicios
-git clone --recurse-submodules https://github.com/StephanoAH/reto-reactivo-pragma.git
-cd reto-reactivo-pragma
+git clone --recurse-submodules https://github.com/StephanoAH/reactive-challenge-orchestrator.git
+cd reactive-challenge-orchestrator
 
 # 2. Configurar variables de entorno locales
 cp .env.example .env
