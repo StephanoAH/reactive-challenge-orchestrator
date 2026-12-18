@@ -121,10 +121,9 @@ services:
       - reactive-challenge-network
 
   # ============================================================================
-  # Bootcamp Microservice
+  # Bootcamp Microservice (HU 4, HU 5 & HU 6)
   # ============================================================================
   ms-challenge-bootcamp:
-    profiles: [ "all" ]
     build:
       context: ./ms-challenge-bootcamp
       dockerfile: Dockerfile
@@ -142,17 +141,20 @@ services:
       DB_PASSWORD: ${BOOT_DB_PASSWORD:-boot_secret}
       FLYWAY_DB_USERNAME: ${DBA_USER:-dba_admin}
       FLYWAY_DB_PASSWORD: ${DBA_PASSWORD:-dba_secret}
+      CAPABILITY_SERVICE_URL: http://ms-challenge-capability:8082
+      REPORT_SERVICE_URL: http://ms-challenge-report:8085
     depends_on:
       mysql:
         condition: service_healthy
+      ms-challenge-capability:
+        condition: service_started
     networks:
       - reactive-challenge-network
 
   # ============================================================================
-  # Person Microservice
+  # Person Microservice (HU 7)
   # ============================================================================
   ms-challenge-person:
-    profiles: [ "all" ]
     build:
       context: ./ms-challenge-person
       dockerfile: Dockerfile
@@ -170,17 +172,20 @@ services:
       DB_PASSWORD: ${PERSON_DB_PASSWORD:-person_secret}
       FLYWAY_DB_USERNAME: ${DBA_USER:-dba_admin}
       FLYWAY_DB_PASSWORD: ${DBA_PASSWORD:-dba_secret}
+      BOOTCAMP_SERVICE_URL: http://ms-challenge-bootcamp:8083
+      REPORT_SERVICE_URL: http://ms-challenge-report:8085
     depends_on:
       mysql:
         condition: service_healthy
+      ms-challenge-bootcamp:
+        condition: service_started
     networks:
       - reactive-challenge-network
 
   # ============================================================================
-  # Report Microservice — MongoDB
+  # Report Microservice — MongoDB (HU 8 & HU 9)
   # ============================================================================
   ms-challenge-report:
-    profiles: [ "all" ]
     build:
       context: ./ms-challenge-report
       dockerfile: Dockerfile
