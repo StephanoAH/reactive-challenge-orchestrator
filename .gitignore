@@ -1,0 +1,12 @@
+# Environment secrets (commit .env.example, never .env)
+.env
+
+# Reference template folder (not part of delivery)
+resilient-api/
+
+# IDE & OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

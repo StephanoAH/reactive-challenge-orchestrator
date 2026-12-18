@@ -1,0 +1,340 @@
+openapi: 3.0.3
+info:
+  title: Technology Microservice API
+  description: |
+    Reactive microservice (`ms-challenge-technology`) responsible for managing technologies
+    and their associations with capabilities.
+    Covers **HU 1** (Register technologies) and internal reactive endpoints supporting **HU 2, HU 3, HU 5, HU 6**.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8081
+    description: Local development server
+
+tags:
+  - name: Technologies
+    description: Technology catalog management (HU 1)
+  - name: Capability Technologies
+    description: Inter-service technology associations for capabilities (HU 2, HU 3, HU 5, HU 6)
+
+paths:
+  /api/v1/technologies:
+    post:
+      tags:
+        - Technologies
+      summary: Register a new technology (HU 1)
+      description: |
+        Creates a new technology.
+        Business rules:
+        - `name` is required, unique, and max 50 characters.
+        - `description` is required and max 90 characters.
+      operationId: registerTechnology
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TechnologyRequest'
+            example:
+              name: Java
+              description: Lenguaje de programacion orientado a objetos para desarrollo backend
+      responses:
+        '201':
+          description: Technology created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechnologyApiResponse'
+        '400':
+          description: Validation error (missing fields or max length exceeded)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+        '409':
+          description: Technology name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+    get:
+      tags:
+        - Technologies
+      summary: Query technologies by IDs
+      description: Returns technologies filtered by a list of IDs (used to validate existence in HU 2).
+      operationId: getTechnologiesByIds
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: ids
+          in: query
+          required: false
+          description: Comma-separated technology IDs
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+      responses:
+        '200':
+          description: Technologies retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechnologySummaryListApiResponse'
+
+  /api/v1/technologies/capabilities:
+    get:
+      tags:
+        - Capability Technologies
+      summary: Batch list technologies for multiple capabilities (HU 3 support)
+      description: Returns `{capabilityId, technologies: [{id, name}]}` for all requested `capabilityIds` in one call.
+      operationId: getTechnologiesByCapabilityIds
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: capabilityIds
+          in: query
+          required: true
+          description: Comma-separated capability IDs
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int64
+      responses:
+        '200':
+          description: Technologies grouped by capability retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericApiResponse'
+
+  /api/v1/technologies/capabilities/{capabilityId}:
+    post:
+      tags:
+        - Capability Technologies
+      summary: Associate technologies with a capability (HU 2 support)
+      operationId: associateTechnologiesToCapability
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: capabilityId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssociateTechnologiesRequest'
+      responses:
+        '201':
+          description: Technologies associated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericApiResponse'
+        '400':
+          description: Invalid or non-existent technology IDs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+    get:
+      tags:
+        - Capability Technologies
+      summary: List technologies associated with a capability (HU 3, HU 5, HU 9 support)
+      description: Returns only `id` and `name` for each technology linked to the capability.
+      operationId: getTechnologiesByCapabilityId
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: capabilityId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Associated technologies retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechnologySummaryListApiResponse'
+    delete:
+      tags:
+        - Capability Technologies
+      summary: Remove capability associations and delete orphan technologies (HU 6 support)
+      description: |
+        Deletes `capability_technologies` links for the capability and deletes any technology
+        that is no longer referenced by any other capability.
+      operationId: deleteTechnologiesByCapabilityId
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: capabilityId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Associations and unreferenced technologies deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericApiResponse'
+
+components:
+  parameters:
+    XMessageId:
+      name: X-Message-Id
+      in: header
+      required: false
+      description: Correlation identifier for reactive log tracing
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    TechnologyRequest:
+      type: object
+      required:
+        - name
+        - description
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Java
+        description:
+          type: string
+          minLength: 1
+          maxLength: 90
+          example: Lenguaje de programacion orientado a objetos para backend
+
+    TechnologyResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Java
+        description:
+          type: string
+          example: Lenguaje de programacion orientado a objetos para backend
+
+    TechnologySummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Java
+
+    AssociateTechnologiesRequest:
+      type: object
+      required:
+        - technologyIds
+      properties:
+        technologyIds:
+          type: array
+          minItems: 3
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+
+    TechnologyApiResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: '201'
+        message:
+          type: string
+          example: Tecnología creada exitosamente
+        identifier:
+          type: string
+        date:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/TechnologyResponse'
+
+    TechnologySummaryListApiResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: '200'
+        message:
+          type: string
+        identifier:
+          type: string
+        date:
+          type: string
+          format: date-time
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TechnologySummary'
+
+    GenericApiResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        identifier:
+          type: string
+        date:
+          type: string
+          format: date-time
+
+    ErrorDTO:
+      type: object
+      properties:
+        code:
+          type: string
+          example: '400'
+        param:
+          type: string
+          example: name
+        message:
+          type: string
+          example: El nombre de la tecnología no puede superar los 50 caracteres
+
+    ErrorApiResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        identifier:
+          type: string
+        date:
+          type: string
+          format: date-time
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDTO'

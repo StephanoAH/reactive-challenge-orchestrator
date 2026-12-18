@@ -1,0 +1,20 @@
+[submodule "ms-challenge-technology"]
+	path = ms-challenge-technology
+	url = https://github.com/StephanoAH/ms-challenge-technology.git
+	branch = develop
+[submodule "ms-challenge-capability"]
+	path = ms-challenge-capability
+	url = https://github.com/StephanoAH/ms-challenge-capability.git
+	branch = develop
+[submodule "ms-challenge-bootcamp"]
+	path = ms-challenge-bootcamp
+	url = https://github.com/StephanoAH/ms-challenge-bootcamp.git
+	branch = develop
+[submodule "ms-challenge-person"]
+	path = ms-challenge-person
+	url = https://github.com/StephanoAH/ms-challenge-person.git
+	branch = develop
+[submodule "ms-challenge-report"]
+	path = ms-challenge-report
+	url = https://github.com/StephanoAH/ms-challenge-report.git
+	branch = develop

@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: Person Microservice API
+  description: |
+    Reactive microservice (`ms-challenge-person`) responsible for managing persons
+    and their bootcamp enrollments.
+    Covers **HU 7** (Enroll in bootcamps with max 5 concurrent and no date/duration overlap)
+    and enrolled persons lookup supporting **HU 9**.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8084
+    description: Local development server
+
+tags:
+  - name: Persons
+    description: Person registration
+  - name: Enrollments
+    description: Bootcamp enrollments (HU 7, HU 9 support)
+
+paths:
+  /api/v1/persons:
+    post:
+      tags:
+        - Persons
+      summary: Register a new person
+      operationId: registerPerson
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonRequest'
+            example:
+              name: Ana Maria Gomez
+              email: ana.gomez@onclass.edu
+              description: Desarrolladora backend interesada en programacion reactiva
+      responses:
+        '201':
+          description: Person created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonApiResponse'
+        '400':
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+        '409':
+          description: Person name or email already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+
+  /api/v1/persons/{personId}/enrollments:
+    post:
+      tags:
+        - Enrollments
+      summary: Enroll a person into one or more bootcamps (HU 7)
+      description: |
+        Business rules:
+        - Maximum **5** simultaneous bootcamp enrollments per person.
+        - Bootcamps must NOT overlap in schedule (`launchDate` to `launchDate + duration`).
+        - Notifies `ms-challenge-report` asynchronously to update metrics.
+      operationId: enrollPersonInBootcamps
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentRequest'
+            example:
+              bootcampIds: [1, 3]
+      responses:
+        '201':
+          description: Enrollment completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentApiResponse'
+        '400':
+          description: Schedule overlap or max 5 bootcamps exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+        '404':
+          description: Person or bootcamp not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+
+  /api/v1/persons/bootcamps/{bootcampId}:
+    get:
+      tags:
+        - Enrollments
+      summary: List persons enrolled in a bootcamp (HU 9 support)
+      description: Returns `id`, `name`, and `email` of each enrolled person.
+      operationId: getPersonsByBootcampId
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: bootcampId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Enrolled persons retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonSummaryListApiResponse'
+
+components:
+  parameters:
+    XMessageId:
+      name: X-Message-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    PersonRequest:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 255
+
+    PersonResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        email: { type: string, format: email }
+        description: { type: string }
+
+    PersonSummary:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        email: { type: string, format: email }
+
+    EnrollmentRequest:
+      type: object
+      required: [bootcampIds]
+      properties:
+        bootcampIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+
+    EnrollmentResponse:
+      type: object
+      properties:
+        personId: { type: integer, format: int64 }
+        enrolledBootcampIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+
+    PersonApiResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        identifier: { type: string }
+        date: { type: string, format: date-time }
+        data:
+          $ref: '#/components/schemas/PersonResponse'
+
+    EnrollmentApiResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        identifier: { type: string }
+        date: { type: string, format: date-time }
+        data:
+          $ref: '#/components/schemas/EnrollmentResponse'
+
+    PersonSummaryListApiResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        identifier: { type: string }
+        date: { type: string, format: date-time }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonSummary'
+
+    ErrorDTO:
+      type: object
+      properties:
+        code: { type: string }
+        param: { type: string }
+        message: { type: string }
+
+    ErrorApiResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        identifier: { type: string }
+        date: { type: string, format: date-time }
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDTO'

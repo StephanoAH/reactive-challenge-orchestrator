@@ -1,0 +1,219 @@
+openapi: 3.0.3
+info:
+  title: Report Microservice API
+  description: |
+    Reactive microservice (`ms-challenge-report`) backed by MongoDB (`db_report`).
+    Covers **HU 8** (Non-blocking bootcamp report persistence) and
+    **HU 9** (Retrieve the bootcamp with the highest number of enrolled persons).
+  version: 1.0.0
+servers:
+  - url: http://localhost:8085
+    description: Local development server
+
+tags:
+  - name: Reports
+    description: Bootcamp analytics and metrics (HU 8, HU 9)
+
+paths:
+  /api/v1/reports/bootcamps:
+    post:
+      tags:
+        - Reports
+      summary: Register a bootcamp metrics snapshot (HU 8)
+      description: |
+        Persists full bootcamp metadata along with capability count, technology count,
+        and initial enrolled persons count in MongoDB (`bootcamp_reports`).
+        Invoked asynchronously by `ms-challenge-bootcamp` without impacting registration latency.
+      operationId: createBootcampReport
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BootcampReportRequest'
+      responses:
+        '202':
+          description: Bootcamp report accepted for persistence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootcampReportApiResponse'
+        '400':
+          description: Invalid report payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+
+  /api/v1/reports/bootcamps/{bootcampId}/enrollments:
+    patch:
+      tags:
+        - Reports
+      summary: Register a new enrolled person in a bootcamp report (HU 7 / HU 9 support)
+      description: Appends the enrolled person (`id`, `name`, `email`) and increments `enrolledPersonsCount`.
+      operationId: addEnrolledPersonToReport
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+        - name: bootcampId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolledPersonReport'
+      responses:
+        '200':
+          description: Bootcamp report updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootcampReportApiResponse'
+        '404':
+          description: Bootcamp report not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+
+  /api/v1/reports/bootcamps/most-popular:
+    get:
+      tags:
+        - Reports
+      summary: Get the bootcamp with the highest number of enrolled persons (HU 9)
+      description: |
+        Returns full bootcamp details, `name` and `email` of every enrolled person,
+        each associated capability, and each associated technology.
+      operationId: getMostPopularBootcamp
+      parameters:
+        - $ref: '#/components/parameters/XMessageId'
+      responses:
+        '200':
+          description: Most popular bootcamp report retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootcampReportApiResponse'
+        '404':
+          description: No bootcamp reports available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+
+components:
+  parameters:
+    XMessageId:
+      name: X-Message-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    TechnologyReport:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+
+    CapabilityReport:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+        technologies:
+          type: array
+          items:
+            $ref: '#/components/schemas/TechnologyReport'
+
+    EnrolledPersonReport:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        email: { type: string, format: email }
+
+    BootcampReportRequest:
+      type: object
+      required:
+        - bootcampId
+        - name
+        - description
+        - launchDate
+        - duration
+        - capabilitiesCount
+        - technologiesCount
+        - enrolledPersonsCount
+        - capabilities
+      properties:
+        bootcampId: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+        launchDate: { type: string, format: date }
+        duration: { type: integer }
+        capabilitiesCount: { type: integer }
+        technologiesCount: { type: integer }
+        enrolledPersonsCount: { type: integer, default: 0 }
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilityReport'
+        enrolledPersons:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnrolledPersonReport'
+
+    BootcampReportResponse:
+      allOf:
+        - $ref: '#/components/schemas/BootcampReportRequest'
+        - type: object
+          properties:
+            id:
+              type: string
+              description: MongoDB document ObjectId
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    BootcampReportApiResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        identifier: { type: string }
+        date: { type: string, format: date-time }
+        data:
+          $ref: '#/components/schemas/BootcampReportResponse'
+
+    ErrorDTO:
+      type: object
+      properties:
+        code: { type: string }
+        param: { type: string }
+        message: { type: string }
+
+    ErrorApiResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        identifier: { type: string }
+        date: { type: string, format: date-time }
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDTO'
