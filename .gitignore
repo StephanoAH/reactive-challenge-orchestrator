@@ -7,6 +7,7 @@ resilient-api/
 # IDE & OS files
 .idea/
 .vscode/
+.kiro/
 *.iml
 .DS_Store
 Thumbs.db
